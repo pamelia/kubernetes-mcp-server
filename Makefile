@@ -111,3 +111,24 @@ golangci-lint: ## Download and install golangci-lint if not already installed
 .PHONY: lint
 lint: golangci-lint ## Lint the code
 	$(GOLANGCI_LINT) run --verbose --print-resources-usage
+
+##@ Container Image
+
+.PHONY: docker-build
+docker-build: ## Build the container image
+	docker build -t kubernetes-mcp-server:latest .
+
+.PHONY: docker-build-multiarch
+docker-build-multiarch: ## Build the container image for multiple architectures
+	docker buildx build --platform linux/amd64,linux/arm64 -t kubernetes-mcp-server:latest .
+
+.PHONY: docker-push-ghcr
+docker-push-ghcr: ## Build and push container image to GitHub Container Registry
+	@if [ -z "$(GITHUB_USERNAME)" ]; then \
+		echo "Error: GITHUB_USERNAME environment variable is required"; \
+		exit 1; \
+	fi
+	docker buildx build --platform linux/amd64,linux/arm64 \
+		-t ghcr.io/$(GITHUB_USERNAME)/kubernetes-mcp-server:latest \
+		-t ghcr.io/$(GITHUB_USERNAME)/kubernetes-mcp-server:$(GIT_VERSION) \
+		--push .
